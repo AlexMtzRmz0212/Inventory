@@ -1,4 +1,4 @@
-import { artKind, isTransitCard } from "./item-art";
+import { artKind, artOf, isTransitCard } from "./item-art";
 import type { Item } from "./types";
 
 /** Things of one kind that an open container shows stacked in one pile instead of one slot each. */
@@ -6,7 +6,7 @@ export interface Pile {
   /** Starts with "pile:", so it can stand in for the pile as an item. */
   id: string;
   label: string;
-  kind: "books" | "cards" | "transit" | "library" | "health" | "licences" | "ine" | "passports";
+  kind: "books" | "cables" | "cards" | "transit" | "library" | "health" | "licences" | "ine" | "passports";
   items: Item[];
 }
 
@@ -15,6 +15,8 @@ export const isPileId = (id: string) => id.startsWith("pile:");
 const RULES: { kind: Pile["kind"]; label: string; test: (i: Item) => boolean }[] = [
   // Books with no cover picture (a set of manuals, say); ones with a cover stay on their own.
   { kind: "books", label: "Books", test: (i) => artKind(i) === "book" && !i.cover },
+  // USB A-to-C charging cables lie in one stack, each with its own cord color and port color.
+  { kind: "cables", label: "USB A-C cables", test: (i) => artKind(i) === "usbcable" && /usb/i.test(i.name) && artOf(i).cable === "ac" },
   { kind: "cards", label: "Credit and debit cards", test: (i) => artKind(i) === "card" && /credit|debit/i.test(i.name) },
   { kind: "transit", label: "Bus cards", test: isTransitCard },
   { kind: "library", label: "Library and student cards", test: (i) => artKind(i) === "card" && /library|student/i.test(i.name) },

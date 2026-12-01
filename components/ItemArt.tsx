@@ -92,6 +92,46 @@ function Zip({ fill, shade, light, pale, spec, top, bottom }: Pick<Paint, "fill"
   );
 }
 
+/** A 3-pin to 2-pin socket adapter: two flat prongs on one side, three holes in its face. Drawn at 0..33 by 2..26. */
+function Adapter({ fill }: { fill: string }) {
+  return (
+    <>
+      <g strokeWidth="1.2">
+        <rect x="0" y="5" width="10" height="3" rx="0.6" fill="#c8ccd2" />
+        <rect x="0" y="19.5" width="10" height="3" rx="0.6" fill="#c8ccd2" />
+      </g>
+      <rect x="9" y="2" width="24" height="24" rx="4" fill={fill} />
+      <rect x="16" y="6" width="15" height="16" rx="2" fill={mix(fill, "#0a1a2a", 0.14)} stroke="none" />
+      <rect x="19" y="9" width="2" height="6" fill={OUTLINE} stroke="none" />
+      <rect x="26" y="9" width="2" height="6" fill={OUTLINE} stroke="none" />
+      <circle cx="24.500" cy="19" r="1.500" fill={OUTLINE} stroke="none" />
+    </>
+  );
+}
+
+/** A dock for a hard drive: a low block with a slot on top and a small light. Drawn at 0..38 by 8..24. */
+function Dock({ fill }: { fill: string }) {
+  return (
+    <>
+      <rect x="0" y="8" width="38" height="16" rx="4" fill={fill} />
+      <rect x="5" y="11" width="28" height="4" rx="1.500" fill={OUTLINE} stroke="none" />
+      <circle cx="33" cy="19.500" r="1.300" fill="#7fc4ff" stroke="none" />
+    </>
+  );
+}
+
+/** A D-shaped metal carabiner with its gate on the right. Fills the 48 box. */
+function Carabiner({ metal, gate }: { metal: string; gate: string }) {
+  const d = "M14 6H27Q36 6 36 15V30Q36 42 25 42H18Q10 42 10 34V10Q10 6 14 6Z";
+  return (
+    <>
+      <path d={d} fill="none" strokeWidth="6.900" />
+      <path d={d} fill="none" stroke={metal} strokeWidth="4.500" />
+      <rect x="33.800" y="15" width="4.400" height="14" rx="1.600" fill={gate} strokeWidth="1.200" />
+    </>
+  );
+}
+
 const DRAW: Record<ArtKind, (p: Paint) => ReactNode> = {
   tee: ({ fill }) => <path d={TEE} fill={fill} />,
   teeLong: ({ fill, shade }) => (
@@ -706,6 +746,341 @@ const DRAW: Record<ArtKind, (p: Paint) => ReactNode> = {
       </>
     );
   },
+  // An extension cord as its two ends: a three-prong plug and a one-outlet socket, in the cord's color.
+  extcord: ({ fill }) => (
+    <>
+      <Rod d="M24 16C34 16 14 33 24 33" w={2.4} color={fill} />
+      <rect x="14" y="8" width="11" height="16" rx="3" fill={fill} />
+      <g strokeWidth="1">
+        <rect x="3" y="9.500" width="11" height="2.800" rx="0.6" fill="#c8ccd2" />
+        <rect x="3" y="14.600" width="8" height="2.800" rx="1.400" fill="#c8ccd2" />
+        <rect x="3" y="19.700" width="11" height="2.800" rx="0.6" fill="#c8ccd2" />
+      </g>
+      <rect x="23" y="25" width="22" height="16" rx="3.500" fill={fill} />
+      <rect x="29" y="27.500" width="2.200" height="6" rx="0.8" fill={OUTLINE} stroke="none" />
+      <rect x="36.800" y="27.500" width="2.200" height="6" rx="0.8" fill={OUTLINE} stroke="none" />
+      <circle cx="34" cy="37.200" r="1.500" fill={OUTLINE} stroke="none" />
+    </>
+  ),
+  plugadapter: ({ fill, spec }) =>
+    spec.pair ? (
+      <>
+        <g transform="translate(10 2) scale(0.85)"><Adapter fill={fill} /></g>
+        <g transform="translate(2 19) scale(0.85)"><Adapter fill={fill} /></g>
+      </>
+    ) : (
+      <g transform="translate(6 10)"><Adapter fill={fill} /></g>
+    ),
+  // A smart plug from the front: a Wi-Fi mark over the three holes.
+  smartsocket: ({ fill }) => (
+    <>
+      <rect x="9" y="5" width="30" height="38" rx="7" fill={fill} />
+      <path d="M16.500 15Q24 8.500 31.500 15M19.800 18.500Q24 14.800 28.200 18.500" fill="none" stroke="#3f7fe0" strokeWidth="1.600" />
+      <circle cx="24" cy="21.500" r="1.300" fill="#3f7fe0" stroke="none" />
+      <rect x="16.500" y="26" width="2.400" height="6" rx="0.8" fill={OUTLINE} stroke="none" />
+      <rect x="29.100" y="26" width="2.400" height="6" rx="0.8" fill={OUTLINE} stroke="none" />
+      <circle cx="24" cy="37" r="1.800" fill={OUTLINE} stroke="none" />
+    </>
+  ),
+  // A Google Home Mini: a fabric dome with four colored lights and its power cable.
+  speaker: ({ fill }) => (
+    <>
+      <Rod d="M36 41Q40 47 45 43" w={1.6} color="#6f7a89" />
+      <path d="M5 37C5 19 13 13 24 13S43 19 43 37Q43 41 39 41H9Q5 41 5 37Z" fill={fill} />
+      <path d="M5.400 35H42.600" fill="none" stroke="#9aa7b5" strokeWidth="1.200" />
+      <circle cx="15" cy="27.500" r="1.700" fill="#4285f4" stroke="none" />
+      <circle cx="21" cy="25" r="1.700" fill="#e0584d" stroke="none" />
+      <circle cx="27" cy="25" r="1.700" fill="#e8c547" stroke="none" />
+      <circle cx="33" cy="27.500" r="1.700" fill="#3fae6a" stroke="none" />
+    </>
+  ),
+  // Small round watch batteries: two coin cells, the front one marked 3V.
+  coincell: () => (
+    <>
+      <circle cx="17" cy="16" r="11" fill="#a9b0ba" />
+      <circle cx="17" cy="16" r="7.500" fill="none" stroke="#7d8794" strokeWidth="1" />
+      <circle cx="29" cy="29" r="11" fill="#c8ccd2" />
+      <circle cx="29" cy="29" r="7.500" fill="none" stroke="#9aa7b5" strokeWidth="1" />
+      <text x="29" y="32.300" textAnchor="middle" fontSize="8.500" fontWeight="800" fill="#3b4351" stroke="none" style={{ fontFamily: "var(--font-body), system-ui, sans-serif" }}>
+        3V
+      </text>
+    </>
+  ),
+  // One AA battery, standing: a dark body with a gold band and a nub on top.
+  batteryAA: () => (
+    <>
+      <rect x="20" y="3" width="8" height="5" rx="1.200" fill="#c8ccd2" />
+      <rect x="14" y="7" width="20" height="37" rx="4" fill="#454d5a" />
+      <rect x="15.200" y="11" width="17.600" height="4" fill="#e2c05a" stroke="none" />
+      <text x="24" y="31" textAnchor="middle" fontSize="10" fontWeight="800" fill="#e8eef5" stroke="none" style={{ fontFamily: "var(--font-body), system-ui, sans-serif" }}>
+        AA
+      </text>
+    </>
+  ),
+  // One AAA battery: thinner and shorter than the AA.
+  batteryAAA: () => (
+    <>
+      <rect x="21.400" y="8.500" width="5.200" height="4" rx="1.100" fill="#c8ccd2" />
+      <rect x="16.800" y="12" width="14.400" height="32" rx="3.400" fill="#454d5a" />
+      <rect x="18" y="15.500" width="12" height="3.500" fill="#e2c05a" stroke="none" />
+      <text x="24" y="31" textAnchor="middle" fontSize="6.600" fontWeight="800" fill="#e8eef5" stroke="none" style={{ fontFamily: "var(--font-body), system-ui, sans-serif" }}>
+        AAA
+      </text>
+    </>
+  ),
+  // A plastic battery holder with three AAs lying inside.
+  batterycase: ({ fill }) => (
+    <>
+      <rect x="4" y="8" width="40" height="32" rx="4" fill={fill} />
+      <rect x="19" y="4.500" width="10" height="5" rx="1.500" fill="#6f7f90" strokeWidth="1.400" />
+      <g strokeWidth="1.300">
+        {[12.500, 21.200, 29.900].map((y) => (
+          <g key={y}>
+            <rect x="8" y={y} width="29" height="6.500" rx="2.200" fill="#454d5a" />
+            <rect x="28" y={y + 0.9} width="6" height="4.700" fill="#e2c05a" stroke="none" />
+            <rect x="37" y={y + 1.900} width="2.600" height="2.700" rx="0.8" fill="#c8ccd2" strokeWidth="1" />
+          </g>
+        ))}
+      </g>
+    </>
+  ),
+  // One or two docks for hard drives.
+  drivebase: ({ fill, spec }) =>
+    spec.pair ? (
+      <>
+        <g transform="translate(10 2) scale(0.9)"><Dock fill={fill} /></g>
+        <g transform="translate(2 19) scale(0.9)"><Dock fill={fill} /></g>
+      </>
+    ) : (
+      <g transform="translate(5 10)"><Dock fill={fill} /></g>
+    ),
+  // The Mexican flag on a pole: green, white and red with the eagle in the middle.
+  flag: () => (
+    <>
+      <rect x="5" y="3" width="3.400" height="42" rx="1.400" fill="#c8ccd2" strokeWidth="1.600" />
+      <rect x="8.400" y="7" width="12.200" height="22" fill="#3fae6a" />
+      <rect x="20.600" y="7" width="12.200" height="22" fill="#eef2f5" />
+      <rect x="32.800" y="7" width="12.200" height="22" fill="#e0584d" />
+      <circle cx="26.700" cy="17.500" r="3.600" fill="#9a6b43" stroke="none" />
+      <path d="M22.200 21.400Q26.700 25.800 31.200 21.400" fill="none" stroke="#3fae6a" strokeWidth="1.400" />
+    </>
+  ),
+  // A foldable shopping bag: a tote with its fold creases showing.
+  tote: ({ fill, shade }) => (
+    <>
+      <Rod d="M17 17C17 4 31 4 31 17" w={2.4} color="#c8ccd2" />
+      <path d="M9 17H39L42 43H6Z" fill={fill} />
+      <path d="M8 27H40M7.400 36H40.600" fill="none" stroke={shade} strokeWidth="1.300" strokeDasharray="3 2" />
+      <rect x="19" y="21" width="10" height="3.500" rx="1" fill="#eef2f5" stroke="none" />
+    </>
+  ),
+  carabiner: ({ spec }) =>
+    spec.pair ? (
+      <>
+        <g transform="translate(4 3) scale(0.85) rotate(-14 24 24)"><Carabiner metal="#c8ccd2" gate="#9aa7b5" /></g>
+        <g transform="translate(14 8) scale(0.85) rotate(12 24 24)"><Carabiner metal="#e8c547" gate="#c79a1e" /></g>
+      </>
+    ) : (
+      <Carabiner metal="#c8ccd2" gate="#9aa7b5" />
+    ),
+  // A bundle of zip ties fanned out, each with its locking head.
+  ziptie: () => (
+    <>
+      {[
+        { r: -30, c: "#eef2f5" },
+        { r: 30, c: "#eef2f5" },
+        { r: 0, c: "#454d5a" },
+      ].map((t) => (
+        <g key={t.r} transform={`rotate(${t.r} 24 44)`}>
+          <Rod d="M24 44V14" w={2.800} color={t.c} />
+          <rect x="20.500" y="5" width="7" height="9" rx="1.600" fill={t.c} strokeWidth="1.600" />
+        </g>
+      ))}
+    </>
+  ),
+  // A small desk stapler from the side.
+  stapler: ({ fill, light }) => (
+    <>
+      <rect x="4" y="30" width="40" height="10" rx="2.500" fill="#3b4351" />
+      <path d="M4 31C4 24 10 22 17 21L42 18Q46 17.600 46 22V31Z" fill={fill} />
+      <path d="M11 27H42" fill="none" stroke={light} strokeWidth="1" opacity="0.8" />
+      <circle cx="9" cy="28" r="1.600" fill="#3b4351" stroke="none" />
+    </>
+  ),
+  // A box of staples with two staples on its front.
+  staples: ({ fill, shade }) => (
+    <>
+      <rect x="6" y="16" width="36" height="24" rx="2.500" fill={fill} />
+      <rect x="7.200" y="17.200" width="33.600" height="6" fill={shade} stroke="none" />
+      <path d="M13 29V35H22V29M26 29V35H35V29" fill="none" stroke="#eef2f5" strokeWidth="1.800" />
+    </>
+  ),
+  // A small tube of glue: a red cap, a white tube with a blue label and a crimped end.
+  glue: () => (
+    <>
+      <rect x="19" y="3" width="10" height="8" rx="2" fill="#e0584d" />
+      <path d="M15 11H33L31 39H17Z" fill="#eef2f5" />
+      <rect x="17.400" y="19" width="13.200" height="11" fill="#3f7fe0" stroke="none" />
+      <rect x="16" y="39" width="16" height="5" rx="1" fill="#c8ccd2" />
+    </>
+  ),
+  // A clear plastic poncho rolled up and held with a band.
+  rollponcho: () => (
+    <>
+      <rect x="5" y="15" width="38" height="20" rx="10" fill="#bfe3fa" />
+      <ellipse cx="13" cy="25" rx="3.200" ry="6.500" fill="#8cc5e8" strokeWidth="1.400" />
+      <path d="M13 20.500Q16 25 13 29.500" fill="none" stroke="#5aa0d0" strokeWidth="1" />
+      <rect x="26" y="14" width="4" height="22" rx="1.200" fill="#3f7fe0" strokeWidth="1.600" />
+    </>
+  ),
+  // A rain poncho laid out: a hood opening and snaps down the front.
+  poncho: ({ fill, shade }) => (
+    <>
+      <path d="M24 5C19 5 16 8 15 13L4 41C16 38 32 38 44 41L33 13C32 8 29 5 24 5Z" fill={fill} />
+      <path d="M18 10Q24 18 30 10Q24 3.500 18 10Z" fill={shade} />
+      <path d="M24 19V37" fill="none" stroke={shade} strokeWidth="1.200" strokeDasharray="2 2" />
+      {[23, 29, 35].map((y) => (
+        <circle key={y} cx="24" cy={y} r="1.200" fill={shade} stroke="none" />
+      ))}
+    </>
+  ),
+  // Three small keys fanned out: a round head with a hole, a shaft and two teeth.
+  keys: () => (
+    <g strokeWidth="1.400">
+      {[
+        { r: -30, c: "#c8ccd2" },
+        { r: 30, c: "#c8ccd2" },
+        { r: 0, c: "#e8c547" },
+      ].map((k) => (
+        <g key={k.r} transform={`rotate(${k.r} 24 42)`}>
+          <circle cx="24" cy="11" r="5.500" fill={k.c} />
+          <circle cx="24" cy="11" r="2" fill={OUTLINE} stroke="none" />
+          <rect x="22.500" y="16" width="3" height="26" rx="1" fill="#c8ccd2" />
+          <rect x="25.500" y="30" width="3.500" height="3" fill="#c8ccd2" />
+          <rect x="25.500" y="35" width="3.500" height="3" fill="#c8ccd2" />
+        </g>
+      ))}
+    </g>
+  ),
+  // A handful of felt markers fanned out, each with a white cap.
+  markers: () => (
+    <g strokeWidth="1.600">
+      {[
+        { r: -28, c: "#a47cf5" },
+        { r: 28, c: "#3f7fe0" },
+        { r: -14, c: "#f58e4b" },
+        { r: 14, c: "#3fae6a" },
+        { r: 0, c: "#e0584d" },
+      ].map((m) => (
+        <g key={m.r} transform={`rotate(${m.r} 24 46)`}>
+          <rect x="21" y="14" width="6" height="28" rx="2" fill={m.c} />
+          <rect x="21.500" y="6" width="5" height="12" rx="2" fill="#eef2f5" />
+        </g>
+      ))}
+    </g>
+  ),
+  // Three sticky-note pads, staggered, with the glue strip on the front one.
+  postit: () => (
+    <>
+      <rect x="14" y="4" width="28" height="28" fill="#ef8fc0" />
+      <rect x="10" y="10" width="28" height="28" fill="#9fe0b0" />
+      <rect x="6" y="16" width="28" height="28" fill="#e8c547" />
+      <rect x="7.200" y="17.200" width="25.600" height="5" fill="#c79a1e" stroke="none" />
+    </>
+  ),
+  // Two straps, each with a buckle.
+  straps: ({ fill, light }) => (
+    <>
+      {[11, 28].map((y) => (
+        <g key={y}>
+          <rect x="3" y={y} width="36" height="8" rx="3.500" fill={fill} />
+          <path d={`M7 ${y + 4}H34`} fill="none" stroke={light} strokeWidth="1" strokeDasharray="2 2" opacity="0.7" />
+          <Rod d={`M37 ${y - 3}H45V${y + 11}H37Z`} w={2.4} color="#c8ccd2" />
+        </g>
+      ))}
+    </>
+  ),
+  // One plug splitting into three cords with a plug on each.
+  splitter: ({ fill }) => (
+    <>
+      <Rod d="M14 24C24 24 24 11 34 11" w={2.4} color={fill} />
+      <Rod d="M14 24H34" w={2.4} color={fill} />
+      <Rod d="M14 24C24 24 24 37 34 37" w={2.4} color={fill} />
+      <rect x="5" y="19" width="9" height="10" rx="2.500" fill={fill} />
+      <rect x="1.500" y="21.500" width="4.500" height="5" fill="#c8ccd2" strokeWidth="1.200" />
+      {[7.500, 20.500, 33.500].map((y) => (
+        <g key={y}>
+          <rect x="34" y={y} width="10" height="7" rx="1.500" fill={fill} />
+          <rect x="44" y={y + 1.500} width="3" height="4" fill="#c8ccd2" strokeWidth="1.200" />
+        </g>
+      ))}
+    </>
+  ),
+  // A long fabric cord coiled up, with a loose tail and a tip on the end.
+  cord: ({ fill, light }) => {
+    const coil = "M6 26a18 12 0 1 0 36 0a18 12 0 1 0-36 0M13 26a11 7 0 1 0 22 0a11 7 0 1 0-22 0M40 31Q46 40 38 44";
+    return (
+      <>
+        <Rod d="M6 26a18 12 0 1 0 36 0a18 12 0 1 0-36 0" w={4.400} color={fill} />
+        <Rod d="M13 26a11 7 0 1 0 22 0a11 7 0 1 0-22 0" w={4.400} color={fill} />
+        <Rod d="M40 31Q46 40 38 44" w={4.400} color={fill} />
+        <path d={coil} fill="none" stroke={light} strokeWidth="1" strokeDasharray="2 2" />
+        <rect x="33.500" y="42" width="5" height="5" rx="1" fill="#3b4351" strokeWidth="1.200" />
+      </>
+    );
+  },
+  // A glasses case with a pair of dark glasses peeking out of the top.
+  glasses: ({ fill, shade }) => (
+    <>
+      <circle cx="16" cy="14" r="6" fill="#3b4351" strokeWidth="1.800" />
+      <circle cx="32" cy="14" r="6" fill="#3b4351" strokeWidth="1.800" />
+      <path d="M22 13Q24 11 26 13" fill="none" strokeWidth="1.800" />
+      <rect x="4" y="20" width="40" height="22" rx="9" fill={fill} />
+      <path d="M5 31H43" fill="none" stroke={shade} strokeWidth="1.200" />
+      <rect x="20" y="28" width="8" height="6" rx="1.500" fill="#e2c05a" strokeWidth="1.400" />
+    </>
+  ),
+  // A hand grip strengthener: two curved handles joined by a spring.
+  gripper: ({ fill }) => (
+    <>
+      <Rod d="M13 5C9 16 12 28 19 36" w={6.500} color={fill} />
+      <Rod d="M35 5C39 16 36 28 29 36" w={6.500} color={fill} />
+      <Rod d="M19 38Q24 46 29 38" w={2.600} color="#c8ccd2" />
+      <path d="M21 41.500L22.500 43.500M24 43L25.500 43.500" fill="none" stroke="#7d8794" strokeWidth="1" />
+    </>
+  ),
+  // A nail clipper shaped like tweezers: two long arms and a curved cutting tip.
+  nailtweezers: () => (
+    <>
+      <Rod d="M12 44L21 8" w={3.600} color="#c8ccd2" />
+      <Rod d="M36 44L27 8" w={3.600} color="#c8ccd2" />
+      <Rod d="M21 8Q24 3 27 8" w={2.600} color="#c8ccd2" />
+      <circle cx="12" cy="43" r="3" fill="#3b4351" strokeWidth="1.600" />
+      <circle cx="36" cy="43" r="3" fill="#3b4351" strokeWidth="1.600" />
+    </>
+  ),
+  // A lever nail clipper with a guard on each side of the jaws.
+  nailclip: () => (
+    <>
+      <rect x="4" y="27" width="40" height="8" rx="3" fill="#c8ccd2" />
+      <Rod d="M6 19Q24 12 43 17" w={4} color="#c8ccd2" />
+      <circle cx="42" cy="23" r="2.200" fill="#3b4351" strokeWidth="1.200" />
+      <rect x="3" y="21" width="5" height="12" rx="1.400" fill="#3f7fe0" strokeWidth="1.600" />
+      <rect x="3" y="35" width="5" height="4" rx="1.200" fill="#3f7fe0" strokeWidth="1.400" />
+    </>
+  ),
+  // Wired earbuds: two buds on a Y of cable ending in a headphone jack.
+  wiredbuds: ({ fill }) => (
+    <>
+      <Rod d="M13 14C13 30 24 28 24 36" w={1.800} color={fill} />
+      <Rod d="M35 14C35 30 24 28 24 36" w={1.800} color={fill} />
+      <Rod d="M24 34V40" w={2.200} color={fill} />
+      <circle cx="13" cy="9.500" r="4.600" fill="#eef2f5" />
+      <circle cx="35" cy="9.500" r="4.600" fill="#eef2f5" />
+      <rect x="21.500" y="39" width="5" height="5" rx="1" fill="#c8ccd2" strokeWidth="1.600" />
+      <rect x="23" y="44" width="2" height="3" fill="#c8ccd2" strokeWidth="1.200" />
+    </>
+  ),
   // A black folding knife, blade out to the left.
   knife: ({ fill, light }) => (
     <>

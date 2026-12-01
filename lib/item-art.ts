@@ -8,6 +8,35 @@ export type ArtKind =
   | "keychain"
   | "hdmi"
   | "usbcable"
+  | "extcord"
+  | "plugadapter"
+  | "smartsocket"
+  | "speaker"
+  | "coincell"
+  | "batteryAA"
+  | "batteryAAA"
+  | "batterycase"
+  | "drivebase"
+  | "flag"
+  | "tote"
+  | "carabiner"
+  | "ziptie"
+  | "stapler"
+  | "staples"
+  | "glue"
+  | "rollponcho"
+  | "poncho"
+  | "keys"
+  | "markers"
+  | "postit"
+  | "straps"
+  | "splitter"
+  | "cord"
+  | "glasses"
+  | "gripper"
+  | "nailclip"
+  | "nailtweezers"
+  | "wiredbuds"
   | "knife"
   | "hammer"
   | "piano"
@@ -88,9 +117,39 @@ type ItemLike = Pick<Item, "name" | "category"> & Partial<Pick<Item, "clothesTyp
 const BY_NAME: [RegExp, ArtKind][] = [
   [/^\s*\d+\s*(cad|usd|mxn|eur)\s*bills?\b/i, "bill"],
   [/key ?chain|key ?ring/i, "keychain"],
+  // Small things in a box: more specific than the cable, watch, charger and earbud rules below, so they come first.
+  [/zip ?ties?|cable ties?/i, "ziptie"],
+  [/google home|nest (mini|hub|audio)|smart speaker/i, "speaker"],
+  [/smart (electric )?(socket|plug|outlet)/i, "smartsocket"],
+  [/extension (cord|cable)|power strip/i, "extcord"],
+  [/(socket|plug|outlet) adapters?|\d[- ]?pins? to \d[- ]?pins?/i, "plugadapter"],
+  [/batter(y|ies) (container|case|holder|box)/i, "batterycase"],
+  [/coin cells?|button cells?|watch batter(y|ies)/i, "coincell"],
+  [/\bAAA\b.*batter|batter.*\bAAA\b/i, "batteryAAA"],
+  [/\bAA\b.*batter|batter.*\bAA\b/i, "batteryAA"],
+  [/(hdd|hard drive|drive) (bases?|docks?|stands?)/i, "drivebase"],
+  [/wired (earbud|earphone)s?/i, "wiredbuds"],
   [/hdmi/i, "hdmi"],
   // Any other cable (USB, HDD, ...) is drawn as its two ends, not as a charger.
   [/\bcable\b/i, "usbcable"],
+  [/\bflag\b/i, "flag"],
+  [/shopping bag|\btote\b|reusable bag/i, "tote"],
+  [/carabiner/i, "carabiner"],
+  [/stapler/i, "stapler"],
+  [/\bstaples\b/i, "staples"],
+  [/\bglue\b/i, "glue"],
+  [/rolled poncho/i, "rollponcho"],
+  [/poncho/i, "poncho"],
+  [/(bike|chain) keys?/i, "keys"],
+  [/\bmarkers?\b/i, "markers"],
+  [/post-?its?|sticky notes?/i, "postit"],
+  [/\bstraps?\b/i, "straps"],
+  [/multi.?connector|splitter|\b1 ?(to|-) ?3\b/i, "splitter"],
+  [/fabric cord|\brope\b|lanyard|paracord/i, "cord"],
+  [/glasses/i, "glasses"],
+  [/grip strengthener|hand grip/i, "gripper"],
+  [/tweezers?.*nail clipper|nail clipper.*tweezers?/i, "nailtweezers"],
+  [/nail clipper/i, "nailclip"],
   [/knife/i, "knife"],
   [/hammer/i, "hammer"],
   [/piano/i, "piano"],
@@ -235,6 +294,9 @@ const COLOR_WORDS: [string, string][] = [
   ["grey", "#9aa7b5"],
   ["navy", "#2f4f8f"],
   ["blue", "#3f7fe0"],
+  ["burgundy", "#5e1a30"],
+  ["maroon", "#581c22"],
+  ["wine", "#5a1c38"],
   ["red", "#e0584d"],
   ["green", "#3fae6a"],
   ["olive", "#8a8f3c"],
@@ -283,6 +345,22 @@ const KIND_DEFAULT: Partial<Record<ArtKind, string>> = {
   keychain: "#d9b45a",
   hdmi: "#3f4857",
   usbcable: "#4b5568",
+  extcord: "#eef2f5",
+  plugadapter: "#eef2f5",
+  smartsocket: "#eef2f5",
+  speaker: "#eef2f5",
+  batterycase: "#8fa3b8",
+  drivebase: "#5a6678",
+  tote: "#2fbfb0",
+  stapler: "#e0584d",
+  staples: "#3f7fe0",
+  poncho: "#e8c547",
+  straps: "#454d5a",
+  splitter: "#454d5a",
+  cord: "#e0584d",
+  glasses: "#8a5a36",
+  gripper: "#e0584d",
+  wiredbuds: "#6b7683",
   knife: "#3b4351",
   hammer: "#3b4351",
   piano: "#3b4351",
@@ -368,6 +446,16 @@ export function billSpec(b: Pick<Bill, "currency" | "denom">): ArtSpec {
   };
 }
 
+/** Kinds drawn twice when the name says "(x2)", "two" or "pair". */
+const PAIRED = new Set<ArtKind>(["pillow", "plugadapter", "drivebase", "carabiner"]);
+
+/** A cable's own color from its notes ("generic white cable"): the name's color word is usually the plug port's, not the cord's. */
+const CORD_COLOR = /\b(black|white|gray|grey|red|blue|green|orange|yellow|pink|purple|brown)\s+(?:\w+\s+)?cable\b/i;
+function cordColor(item: ItemLike): string | null {
+  const word = CORD_COLOR.exec(item.notes ?? "")?.[1];
+  return word ? firstColor(word) : null;
+}
+
 export function artOf(item: ItemLike): ArtSpec {
   const n = /(\d)\s*x\s*\d/i.exec(item.name);
   const fields = colorsIn(item.color ?? "");
@@ -376,13 +464,13 @@ export function artOf(item: ItemLike): ArtSpec {
     kind,
     bill: kind === "bill" ? billOf(item) : null,
     card: kind === "card" ? (TRANSIT_CARD.test(item.name) ? "transit" : ID_CARD.test(item.name) ? "id" : "bank") : null,
-    pair: kind === "pillow" && /x2|two|pair/i.test(item.name),
+    pair: PAIRED.has(kind) && /x2|two|pair/i.test(item.name),
     cable: kind === "usbcable" ? (/\bc[- ]?(to|-)[- ]?c\b/i.test(item.name) ? "cc" : "ac") : null,
     port: PORT_COLORS[/\b(\w+) port\b/i.exec(item.name)?.[1]?.toLowerCase() ?? ""] ?? null,
     hood: kind === "hoodie" || ((kind === "coat" || kind === "jacket") && /hood/i.test(`${item.name} ${item.notes ?? ""}`)),
     hung: kind === "belt" && item.closetSpot === "Hook",
     open: (kind === "coat" || kind === "jacket") && /\bopen(ed)?\b|unzipped|unbuttoned/i.test(item.notes ?? ""),
-    fill: itemTint(item),
+    fill: kind === "usbcable" ? cordColor(item) ?? itemTint(item) : itemTint(item),
     accent: fields[1] ?? null,
     pattern: /sudoku/i.test(item.name) ? "sudoku" : /palm/i.test(`${item.name} ${item.notes ?? ""}`) ? "palm" : null,
     grid: n ? Math.min(5, Math.max(2, Number(n[1]))) : 3,
