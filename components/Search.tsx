@@ -69,7 +69,7 @@ export function Search({
       else if (item.closetSpot) {
         path.push({
           key: `spot:${item.locationId}:${item.closetSpot}`,
-          name: item.closetSpot === "Hook" ? "On a hook" : "In a drawer",
+          name: item.closetSpot === "Hanger" ? "On a hanger" : "In a drawer",
         });
       }
       if (path.length === 0) path.push({ key: "none", name: "No place yet" });

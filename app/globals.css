@@ -499,6 +499,7 @@ input {
   left: 0;
   right: 0;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
@@ -511,7 +512,6 @@ input {
 
 .crumbs ol {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
   margin: 0;
@@ -526,9 +526,22 @@ input {
   position: relative;
   display: flex;
   align-items: center;
+  min-width: 0;
+}
+.crumbs li:first-child {
+  flex: none;
+}
+/* The path stays on one row: names shorten when space runs out, the current place last. */
+.crumbs li:last-child {
+  flex-shrink: 0.1;
+}
+.crumb__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* Hover (or focus) a place in the path to pull down the places beside it. */
 .crumb__caret {
+  flex: none;
   margin-left: 5px;
   opacity: 0.6;
 }
@@ -581,9 +594,14 @@ input {
   background: rgba(234, 240, 244, 0.1);
 }
 .crumbs__sep {
+  flex: none;
   color: var(--chalk-dim);
 }
 .crumb {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  white-space: nowrap;
   padding: 6px 9px;
   background: none;
   border: 0;
@@ -664,7 +682,7 @@ input {
 /* Tour: caption and controls while the camera makes its rounds */
 .tourbar {
   position: absolute;
-  top: 66px;
+  top: calc(var(--topbar-h, 69px) - 3px);
   left: 50%;
   z-index: 4;
   display: flex;
@@ -711,6 +729,7 @@ input {
 
 .topbar__right {
   display: flex;
+  margin-left: auto;
   align-items: flex-start;
   gap: 10px;
 }
@@ -889,8 +908,10 @@ input {
 .btn {
   white-space: nowrap;
 }
+/* A long path takes the whole first row, and the buttons drop below it. */
 .crumbs {
   min-width: 0;
+  max-width: 100%;
 }
 
 /* Phones: shorter top bar, and the tour controls move down beside the tray */
@@ -900,7 +921,13 @@ input {
     gap: 8px;
   }
   .topbar__right {
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 6px;
+  }
+  /* Only World, the parent and the current place fit on one row here. */
+  .crumbs ol > li:not(:first-child):not(:nth-last-child(-n + 2)) {
+    display: none;
   }
   .topbar .btn {
     padding: 7px 12px;

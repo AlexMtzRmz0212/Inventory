@@ -54,6 +54,17 @@ export type ArtKind =
   | "sweater"
   | "jersey"
   | "vest"
+  | "tank"
+  | "boxers"
+  | "towel"
+  | "winterGlove"
+  | "balaclava"
+  | "cloths"
+  | "baseball"
+  | "laptopstand"
+  | "hamper"
+  | "degree"
+  | "envelope"
   | "blazer"
   | "jacket"
   | "hoodie"
@@ -117,6 +128,18 @@ type ItemLike = Pick<Item, "name" | "category"> & Partial<Pick<Item, "clothesTyp
 const BY_NAME: [RegExp, ArtKind][] = [
   [/^\s*\d+\s*(cad|usd|mxn|eur)\s*bills?\b/i, "bill"],
   [/key ?chain|key ?ring/i, "keychain"],
+  [/\bdiploma\b|\bdegree\b/i, "degree"],
+  [/envelope/i, "envelope"],
+  [/hamper/i, "hamper"],
+  [/micropore|micro ?fib(er|re)|\bcloths\b/i, "cloths"],
+  [/^base ?ball\b(?!\s*(glove|cap|hat|bat|jersey|shirt|cleats?))/i, "baseball"],
+  [/laptop (holder|stand|riser)/i, "laptopstand"],
+  [/\btowels?\b/i, "towel"],
+  [/balaclava|pasamonta|ski mask/i, "balaclava"],
+  // Winter gloves, before the softball glove rule.
+  [/\b(wool|snow|winter|fur)\b.*gloves?\b|\bgloves?\b.*\b(wool|fur)\b/i, "winterGlove"],
+  // Before the shirt and shorts rules: "US Polo Assn ... boxer underwear" is underwear.
+  [/\bboxers?\b|underwear|\bbriefs\b/i, "boxers"],
   // Small things in a box: more specific than the cable, watch, charger and earbud rules below, so they come first.
   [/zip ?ties?|cable ties?/i, "ziptie"],
   [/google home|nest (mini|hub|audio)|smart speaker/i, "speaker"],
@@ -201,6 +224,7 @@ const BY_NAME: [RegExp, ArtKind][] = [
   [/\bshorts\b/i, "shorts"],
   [/pants|jeans|trousers|chino|sweatpants|leggings/i, "pants"],
   [/\bvest\b/i, "vest"],
+  [/sleeveless|tank ?top/i, "tank"],
   [/blazer|sport coat/i, "blazer"],
   // A hoodie has a hood and a front pocket; a coat is long; a jacket is short with a zipper.
   [/hoodie|hooded sweatshirt/i, "hoodie"],
@@ -284,6 +308,8 @@ const COLOR_WORDS: [string, string][] = [
   ["lime", "#a6e22e"],
   ["dark green", "#1f7a4d"],
   ["light blue", "#bfe3fa"],
+  ["bright blue", "#2f9bff"],
+  ["light purple", "#cdb4fb"],
   ["dark blue", "#2f56b0"],
   ["fluorescent green", "#39f06a"],
   ["bright green", "#4be07a"],
@@ -370,6 +396,8 @@ const KIND_DEFAULT: Partial<Record<ArtKind, string>> = {
   pillow: "#eef2f5",
   passport: "#1e5b3a",
   belt: "#8a5a36",
+  balaclava: "#454d5a",
+  winterGlove: "#454d5a",
 };
 
 /** The color field wins, then a color word in the name, then what that kind of thing usually is. Bills are the color of the real note. */
@@ -396,21 +424,27 @@ export interface ArtSpec {
   cover: string | null;
   /** A second color, when the color field names two ("white and red"). */
   accent: string | null;
-  /** A printed pattern for a cover that has no image. */
-  pattern: "sudoku" | "palm" | null;
+  /** Notebooks: the Greek letter on the label, from the quoted name ('Notebook "Zeta"'). */
+  letter: string | null;
+  /** Notebooks: the cover's design, from "little squares", "lines on top and bottom" or "plain" in the name or notes. */
+  design: "squares" | "bands" | "strap" | null;
+  /** A printed pattern or trim: a cover with no image, or what sets one piece of clothing or paper apart. */
+  pattern: "sudoku" | "palm" | "bulls" | "plaid" | "hoops" | "line" | "triple" | "rings" | "maple" | "pocket" | "plain" | "fur" | "wool" | "snow" | "figures" | "small" | "arrows" | "check" | null;
+  /** A third color, when the color field names three (the toes of striped socks). */
+  third: string | null;
   /** Bills: which note this is, for its color and the number on it. */
   bill: Bill | null;
   /** Cards: with a photo (ID) or with a chip (bank, transit). */
   card: "id" | "bank" | "transit" | null;
-  /** Cables: both ends USB-C ("cc") or a USB-A end and a USB-C end ("ac"). */
-  cable: "ac" | "cc" | null;
+  /** Cables: both ends USB-C ("cc"), USB-A to USB-C ("ac"), or USB-A to micro-USB ("micro"). */
+  cable: "ac" | "cc" | "micro" | null;
   /** Cables: the color inside the USB-A plug, from "(blue port)" in the name. */
   port: string | null;
   /** Pillows: a pair, from "(x2)" in the name. */
   pair: boolean;
   /** Coats and jackets: with a hood, from "hood" in the name or notes. (Hoodies always have one.) */
   hood: boolean;
-  /** Belts: hanging from the closet rail by the buckle, with no hook, instead of lying flat. */
+  /** Belts: hanging from the closet rail by the buckle, with no hanger, instead of lying flat. */
   hung: boolean;
   /** Coats and jackets: worn unzipped, from "open" or "unzipped" in the notes. */
   open: boolean;
@@ -435,6 +469,9 @@ export function billSpec(b: Pick<Bill, "currency" | "denom">): ArtSpec {
     cover: null,
     accent: null,
     pattern: null,
+    third: null,
+    letter: null,
+    design: null,
     bill: { ...b, count: 1 },
     card: null,
     cable: null,
@@ -456,6 +493,51 @@ function cordColor(item: ItemLike): string | null {
   return word ? firstColor(word) : null;
 }
 
+const GREEK: Record<string, string> = {
+  alpha: "α",
+  beta: "β",
+  gamma: "γ",
+  delta: "Δ",
+  epsilon: "ε",
+  zeta: "ζ",
+  eta: "η",
+  theta: "θ",
+  mu: "μ",
+  miu: "μ",
+  nu: "ν",
+  niu: "ν",
+};
+
+/** The Greek letter a thing is marked with, from the quoted word in its name ('Box "Miu"'). */
+export const greekLetter = (name: string): string | null => GREEK[/"(\w+)"/.exec(name)?.[1]?.toLowerCase() ?? ""] ?? null;
+
+/** What the name and notes say is printed or stitched on it. */
+function patternOf(kind: ArtKind, item: ItemLike): ArtSpec["pattern"] {
+  const text = `${item.name} ${item.notes ?? ""}`;
+  if (/sudoku/i.test(item.name)) return "sudoku";
+  if (/palm/i.test(text)) return "palm";
+  if (kind === "pants") return /\bbulls\b/i.test(item.name) ? "bulls" : /\b(squares|plaid|checked)\b/i.test(item.name) ? "plaid" : null;
+  if (kind === "tee" && /strip/i.test(item.name) && /horizontal/i.test(text)) return "hoops";
+  if (kind === "tee" || kind === "teeLong") return /chest pocket/i.test(text) ? "pocket" : null;
+  if (kind === "towel") return /figures/i.test(text) ? "figures" : /\bsmall\b/i.test(item.name) ? "small" : null;
+  if (kind === "winterGlove") return /\bfur\b/i.test(text) ? "fur" : /\bsnow\b/i.test(item.name) ? "snow" : "wool";
+  if (kind === "sportShorts") {
+    if (/\ball black\b/i.test(item.name)) return "plain";
+    if (/\barrows\b/i.test(item.name)) return "arrows";
+    if (/check ?mark|swoosh/i.test(item.name)) return "check";
+    return /\bwhite line\b/i.test(item.name) ? "line" : /\b(3|three)\b.*stripes/i.test(item.name) ? "triple" : null;
+  }
+  if (kind === "sock") return /strip/i.test(item.name) ? "rings" : null;
+  return kind === "envelope" && /canad/i.test(text) ? "maple" : null;
+}
+
+function coverStyle(item: ItemLike): ArtSpec["design"] {
+  const text = `${item.name} ${item.notes ?? ""}`;
+  if (/little squares/i.test(text)) return "squares";
+  if (/lines on top and bottom/i.test(text)) return "bands";
+  return /\bplain\b/i.test(text) ? "strap" : null;
+}
+
 export function artOf(item: ItemLike): ArtSpec {
   const n = /(\d)\s*x\s*\d/i.exec(item.name);
   const fields = colorsIn(item.color ?? "");
@@ -465,14 +547,17 @@ export function artOf(item: ItemLike): ArtSpec {
     bill: kind === "bill" ? billOf(item) : null,
     card: kind === "card" ? (TRANSIT_CARD.test(item.name) ? "transit" : ID_CARD.test(item.name) ? "id" : "bank") : null,
     pair: PAIRED.has(kind) && /x2|two|pair/i.test(item.name),
-    cable: kind === "usbcable" ? (/\bc[- ]?(to|-)[- ]?c\b/i.test(item.name) ? "cc" : "ac") : null,
+    cable: kind !== "usbcable" ? null : /micro[- ]?usb/i.test(item.name) ? "micro" : /\bc[- ]?(to|-)[- ]?c\b/i.test(item.name) ? "cc" : "ac",
     port: PORT_COLORS[/\b(\w+) port\b/i.exec(item.name)?.[1]?.toLowerCase() ?? ""] ?? null,
     hood: kind === "hoodie" || ((kind === "coat" || kind === "jacket") && /hood/i.test(`${item.name} ${item.notes ?? ""}`)),
-    hung: kind === "belt" && item.closetSpot === "Hook",
+    hung: kind === "belt" && item.closetSpot === "Hanger",
     open: (kind === "coat" || kind === "jacket") && /\bopen(ed)?\b|unzipped|unbuttoned/i.test(item.notes ?? ""),
     fill: kind === "usbcable" ? cordColor(item) ?? itemTint(item) : itemTint(item),
     accent: fields[1] ?? null,
-    pattern: /sudoku/i.test(item.name) ? "sudoku" : /palm/i.test(`${item.name} ${item.notes ?? ""}`) ? "palm" : null,
+    letter: kind === "notebook" ? greekLetter(item.name) : null,
+    design: kind === "notebook" ? coverStyle(item) : null,
+    pattern: patternOf(kind, item),
+    third: fields[2] ?? null,
     grid: n ? Math.min(5, Math.max(2, Number(n[1]))) : 3,
     scheme: /phantom/i.test(item.name) ? "phantom" : /mirror/i.test(item.name) ? "mirror" : "classic",
     cover: item.cover ?? null,

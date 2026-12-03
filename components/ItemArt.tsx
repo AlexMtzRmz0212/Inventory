@@ -5,6 +5,8 @@ import { isPale, mix } from "@/lib/scene";
 /** Every drawing fits a 48 x 48 box. */
 const BOX = 48;
 const OUTLINE = "#0a1a2a";
+const GOLD = "#e8c547";
+const RED = "#e0584d";
 
 interface Paint {
   fill: string;
@@ -133,10 +135,152 @@ function Carabiner({ metal, gate }: { metal: string; gate: string }) {
 }
 
 const DRAW: Record<ArtKind, (p: Paint) => ReactNode> = {
-  tee: ({ fill }) => <path d={TEE} fill={fill} />,
-  teeLong: ({ fill, shade }) => (
+  // A T-shirt, with horizontal stripes in its second color when it has them.
+  tee: ({ fill, shade, spec }) => (
+    <>
+      <path d={TEE} fill={fill} />
+      {spec.pattern === "pocket" && <path d="M26 18h6v7l-3 2-3-2Z" fill={shade} strokeWidth="1.2" />}
+      {spec.pattern === "hoops" && (
+        <>
+          <path d="M6.8 14h34.4l-1.6 4H8.4ZM15 23h18v4H15ZM15 32h18v4H15Z" fill={spec.accent ?? shade} stroke="none" />
+          <path d={TEE} fill="none" />
+        </>
+      )}
+    </>
+  ),
+  // A sleeveless shirt: thin shoulders and a deep neckline.
+  tank: ({ fill, shade }) => (
+    <>
+      <path d="M15 5h5q0 9 4 9t4-9h5q0 11 4 15v22H11V20q4-4 4-15Z" fill={fill} />
+      <path d="M12 38h24" fill="none" stroke={shade} strokeWidth="1.4" />
+    </>
+  ),
+  // Boxer shorts: a waistband, the front seam and short legs.
+  boxers: ({ fill, shade, light }) => (
+    <>
+      <path d="M10 11h28l3 25H27l-3-10-3 10H7Z" fill={fill} />
+      <path d="M10 11h28l.7 6H9.3Z" fill={shade} />
+      <path d="M12 14h24M19 17q0 8 5 9 5-1 5-9" fill="none" stroke={light} strokeWidth="1.3" />
+    </>
+  ),
+  // A folded towel with its two woven lines, or white figures printed on it. A small one takes less of the box.
+  towel: ({ fill, shade, spec }) =>
+    spec.pattern === "small" ? (
+      <>
+        <rect x="12" y="20" width="24" height="19" rx="4" fill={fill} />
+        <path d="M13 26h22" fill="none" strokeWidth="1.5" />
+        <path d="M14 33h20" fill="none" stroke={shade} strokeWidth="1.4" />
+      </>
+    ) : (
+      <>
+        <rect x="6" y="12" width="36" height="28" rx="5" fill={fill} />
+        <path d="M7 21h34" fill="none" strokeWidth="1.6" />
+        {spec.pattern === "figures" ? (
+          <g fill={spec.accent ?? "#ffffff"} stroke="none">
+            <circle cx="14" cy="29" r="3" />
+            <path d="M24 24l3 5h-6ZM33 26h5v5h-5ZM19 33h5v3h-5Z" />
+            <circle cx="30" cy="35" r="2" />
+          </g>
+        ) : (
+          <path d="M8 31h32M8 35h32" fill="none" stroke={shade} strokeWidth="1.4" />
+        )}
+      </>
+    ),
+  // A winter glove: a white fur cuff, a ribbed wool one, or the padded snow glove with its strap.
+  winterGlove: ({ fill, shade, light, spec }) =>
+    spec.pattern === "snow" ? (
+      <>
+        <path d="M13 36V14q0-5 5-5v-1q0-5 6-5t6 5v2q5-1 5 4v9l4-3q4-1 4 3l-7 12v1Z" fill={fill} />
+        <path d="M11 36h27v8H11Z" fill={shade} />
+        <path d="M14 40h21" fill="none" stroke={RED} strokeWidth="2.4" />
+        <path d="M20 12v10M28 12v10M15 27h19" fill="none" stroke={light} strokeWidth="1.3" />
+      </>
+    ) : (
+      <>
+        <path d="M14 36V12q0-3 3-3t3 3v-5q0-3 3-3t3 3v2q0-3 3-3t3 3v6q0-2 2.5-2t2.5 3v7l5-4q3-2 4 1t-4 9l-6 7Z" fill={fill} />
+        {spec.pattern === "fur" ? (
+          <>
+            <path d="M12 35h23v9H12Z" fill="#ffffff" />
+            <path d="M15 38v3M20 38v3M25 38v3M30 38v3" fill="none" stroke="#b9c4cf" strokeWidth="1.3" />
+          </>
+        ) : (
+          <>
+            <path d="M13 34h21v10H13Z" fill={fill} />
+            <path d="M17 36v7M21 36v7M25 36v7M29 36v7" fill="none" stroke={light} strokeWidth="1.3" />
+          </>
+        )}
+      </>
+    ),
+  // A balaclava: a hood down to the shoulders with one opening for the eyes.
+  balaclava: ({ fill, light }) => (
+    <>
+      <path d="M24 4q15 0 15 18 0 10-4 14l5 8H8l5-8q-4-4-4-14Q9 4 24 4Z" fill={fill} />
+      <rect x="13" y="16" width="22" height="10" rx="5" fill="#d8a981" />
+      <circle cx="19" cy="21" r="1.6" fill={OUTLINE} stroke="none" />
+      <circle cx="29" cy="21" r="1.6" fill={OUTLINE} stroke="none" />
+      <path d="M14 36q10 4 20 0" fill="none" stroke={light} strokeWidth="1.3" />
+    </>
+  ),
+  // A clear zip bag with two little cloths inside.
+  cloths: () => (
+    <>
+      <rect x="9" y="9" width="30" height="33" rx="4" fill="#dfe9f2" />
+      <path d="M9 16h30" fill="none" strokeWidth="1.6" />
+      <path d="M20 12.5h8" fill="none" stroke="#3f7fe0" />
+      <rect x="13" y="21" width="17" height="15" rx="2" fill="#7fc4ff" strokeWidth="1.5" />
+      <rect x="18" y="24" width="17" height="14" rx="2" fill="#9aa7b5" strokeWidth="1.5" />
+    </>
+  ),
+  // A baseball: two curved seams with their red stitches.
+  baseball: () => (
+    <>
+      <circle cx="24" cy="24" r="17" fill="#eef2f5" />
+      <path d="M13 11q9 13 0 26M35 11q-9 13 0 26" fill="none" stroke={RED} strokeWidth="1.4" />
+      <path d="M13.5 15l4-1M16 20l4.5-.5M16.5 25h4.5M16 30l4.5.8M13.5 34l4 1.2M34.5 15l-4-1M32 20l-4.5-.5M31.5 25H27M32 30l-4.5.8M34.5 34l-4 1.2" fill="none" stroke={RED} strokeWidth="1.3" />
+    </>
+  ),
+  // A laptop holder: a tilted tray with a lip, on two legs and a base.
+  laptopstand: () => (
+    <>
+      <path d="M6 40h36v4H6Z" fill="#9aa7b5" />
+      <path d="M13 40l9-17h6l9 17h-6l-6-11-6 11Z" fill="#6b7683" />
+      <path d="M5 24 41 10l2 5L7 29Z" fill="#c8ccd2" />
+      <path d="M5 24l-1-5 4-1.5 1 5Z" fill="#c8ccd2" />
+    </>
+  ),
+  // A pop-up mesh hamper: a tapered basket with a sprung rim and two loops.
+  hamper: ({ fill, shade, light }) => (
+    <g transform="translate(0 -3)">
+      <path d="M8 15h32l-4 30H12Z" fill={fill} />
+      <path d="M12 19l22 24M20 17l16 17M9 25l16 19M36 19 14 43M28 17 11 35M39 25 23 44" fill="none" stroke={light} strokeWidth="0.7" />
+      <ellipse cx="24" cy="15" rx="16" ry="3" fill={shade} strokeWidth="4" />
+      <ellipse cx="24" cy="15" rx="16" ry="3" fill="none" stroke={light} strokeWidth="2" />
+      <path d="M8 15q-6 2-1 8M40 15q6 2 1 8" fill="none" />
+    </g>
+  ),
+  // A degree in its cover: a gold frame, two lines of text and a seal with ribbons.
+  degree: ({ fill, light }) => (
+    <>
+      <rect x="6" y="9" width="36" height="30" rx="3" fill={fill} />
+      <rect x="10" y="13" width="28" height="22" rx="1" fill="none" stroke={GOLD} strokeWidth="1.2" />
+      <path d="M15 19h18M18 23h12" fill="none" stroke={light} strokeWidth="1.6" />
+      <path d="M22 31l-2 9 4-3 4 3-2-9Z" fill={GOLD} strokeWidth="1.2" />
+      <circle cx="24" cy="30" r="4" fill={GOLD} strokeWidth="1.4" />
+    </>
+  ),
+  // A closed envelope seen from the back, with a maple leaf on Canadian papers.
+  envelope: ({ fill, shade, spec }) => (
+    <>
+      <rect x="5" y="11" width="38" height="28" rx="2" fill={fill} />
+      <path d="M5 39l14-15M43 39 29 24" fill="none" stroke={shade} strokeWidth="1.2" />
+      <path d="M5 12l19 15 19-15" fill={mix(fill, "#ffffff", 0.2)} strokeWidth="1.8" />
+      {spec.pattern === "maple" && <path d="M36 28l1 3 2-1-1 3 2 1-3 2v2h-2v-2l-3-2 2-1-1-3 2 1Z" fill={RED} stroke="none" />}
+    </>
+  ),
+  teeLong: ({ fill, shade, light, spec }) => (
     <>
       <path d={LONG} fill={fill} />
+      {spec.pattern === "pocket" && <path d="M26 17h6v7l-3 2-3-2Z" fill={light} strokeWidth="1.2" />}
       <path d="M5 31l6 1.5M43 31l-6 1.5" fill="none" stroke={shade} />
     </>
   ),
@@ -243,7 +387,7 @@ const DRAW: Record<ArtKind, (p: Paint) => ReactNode> = {
     </>
   ),
   // A belt laid flat: a strap with stitching and holes, a keeper loop, and a buckle with its prong on the left.
-  // On a hook it hangs straight down from the rail by its buckle, with no hook of its own.
+  // In the hanger spot it hangs straight down from the rail by its buckle, without a hanger.
   belt: ({ fill, shade, light, spec }) => (
     <g transform={spec.hung ? "rotate(90 24 24)" : undefined}>
       <path d="M13 19h27q4 0 4 5t-4 5H13Z" fill={fill} />
@@ -263,10 +407,29 @@ const DRAW: Record<ArtKind, (p: Paint) => ReactNode> = {
       <path d="M13 38h9M30 34h9" fill="none" stroke={shade} strokeWidth="1.6" />
     </>
   ),
-  pants: ({ fill, shade }) => (
+  // Trousers; plaid ones are crossed with lines, and the Bulls pajamas have red trim and spots.
+  pants: ({ fill, shade, light, spec }) => (
     <>
       <path d="M13 5h22l3 38H27l-3-21-3 21H10Z" fill={fill} />
-      <path d="M13 11h22" fill="none" stroke={shade} />
+      {spec.pattern === "plaid" ? (
+        <>
+          <path d="M18 6l-3 36M30 6l3 36M12.4 17h23.3M11.6 27h10M26.4 27h10M10.9 36h9.4M27.7 36h9.4" fill="none" stroke={light} strokeWidth="1.3" />
+          <path d="M24 6v15M13 22h9M26 22h10" fill="none" stroke={shade} strokeWidth="1" />
+        </>
+      ) : spec.pattern === "bulls" ? (
+        <>
+          <path d="M13.3 5h21.4l.4 5H12.9ZM10.4 38h11.3l-.6 5H10ZM26.3 38h11.3l.4 5H27Z" fill={RED} strokeWidth="1.2" />
+          <path d="M22 10l-2 6M26 10l2 6" fill="none" stroke="#eef2f5" strokeWidth="1" />
+          <g fill={RED} stroke="#eef2f5" strokeWidth="0.8">
+            <circle cx="17" cy="19" r="2.2" />
+            <circle cx="31" cy="25" r="2.2" />
+            <circle cx="16" cy="31" r="2.2" />
+            <circle cx="32" cy="15" r="1.6" />
+          </g>
+        </>
+      ) : (
+        <path d="M13 11h22" fill="none" stroke={shade} />
+      )}
     </>
   ),
   // Everyday shorts: longer, with a belt line, belt loops, pockets and a turned-up hem.
@@ -280,30 +443,54 @@ const DRAW: Record<ArtKind, (p: Paint) => ReactNode> = {
     </>
   ),
   // Gym and sweat shorts: shorter, elastic waist with a drawstring and a stripe down each side.
-  sportShorts: ({ fill, shade, light }) => (
-    <>
-      <path d="M11 10h26l3 19H27l-3-8-3 8H8Z" fill={fill} />
-      <path d="M11 10h26v4H11Z" fill={shade} stroke="none" />
-      <path d="M22 14l-2 7M26 14l2 7" fill="none" stroke={light} strokeWidth="1.4" />
-      <path d="M12.6 16 10.4 28M35.4 16l2.2 12" fill="none" stroke={light} strokeWidth="2.6" />
-    </>
-  ),
-  // A pair of socks: a cuff, a leg, and a heel and toe in the other tone.
-  sock: ({ fill, shade, light }) => {
-    const one = "M6 4h11v19h13c4 0 6 3 6 7v4c0 2-2 3-4 3H12c-4 0-6-3-6-6Z";
+  sportShorts: ({ fill, shade, light, spec }) => {
+    // The side stripe is broad unless the name says it is one thin line, or three.
+    const trim = spec.accent ?? "#eef2f5";
     return (
       <>
-        <g transform="translate(2 1)">
-          <path d={one} fill={fill} />
-          <path d="M6 4h11v4H6Z" fill={light} />
-          <path d="M6 28q0 6 6 6h2v-8Z" fill={shade} stroke="none" />
-          <path d="M30 23c4 0 6 3 6 7v4h-6Z" fill={shade} stroke="none" />
-        </g>
+        <path d="M11 10h26l3 19H27l-3-8-3 8H8Z" fill={fill} />
+        <path d="M11 10h26v4H11Z" fill={shade} stroke="none" />
+        <path d="M22 14l-2 7M26 14l2 7" fill="none" stroke={spec.pattern === "line" ? trim : light} strokeWidth={spec.pattern === "line" || spec.pattern === "triple" ? 1 : 1.4} />
+        {spec.pattern === "plain" ? null : spec.pattern === "arrows" ? (
+          <path d="M10.4 18l2.6 2 2.2-2.4M9.9 22l2.6 2 2.2-2.4M9.4 26l2.6 2 2.2-2.4M32.8 17.6l2.2 2.4 2.6-2M33.3 21.6l2.2 2.4 2.6-2M33.8 25.6l2.2 2.4 2.6-2" fill="none" stroke={mix(spec.fill, OUTLINE, 0.5)} strokeWidth="1.4" />
+        ) : spec.pattern === "check" ? (
+          <path d="M28.5 23q0 3.6 3.5 2.6L39 21l-6.8 2.4q-2.2.7-1.7-1.6-1.8.2-2 1.2Z" fill="#ffffff" stroke="none" />
+        ) : spec.pattern === "line" ? (
+          <path d="M12.6 16 10.4 28M35.4 16l2.2 12" fill="none" stroke={trim} strokeWidth="1" />
+        ) : spec.pattern === "triple" ? (
+          <path d="M11.8 15.5 10 28M13.7 15.5 11.9 28M15.6 15.5 13.8 28M36.2 15.5 38 28M34.3 15.5 36.1 28M32.4 15.5 34.2 28" fill="none" stroke={mix(trim, "#ffffff", 0.25)} strokeWidth="0.9" />
+        ) : (
+          <path d="M12.6 16 10.4 28M35.4 16l2.2 12" fill="none" stroke={light} strokeWidth="2.6" />
+        )}
+      </>
+    );
+  },
+  // A pair of socks: a cuff, a leg, and a heel and toe in the other tone (or in the second color, when there is one).
+  // Striped ones have two rings round the leg instead, and their toes in the third color.
+  sock: ({ fill, shade, light, spec }) => {
+    const one = "M6 4h11v19h13c4 0 6 3 6 7v4c0 2-2 3-4 3H12c-4 0-6-3-6-6Z";
+    const rings = spec.pattern === "rings";
+    const heel = spec.accent ?? shade;
+    const toe = !rings ? heel : spec.third ? mix(spec.third, OUTLINE, 0.35) : shade;
+    const single = (
+      <>
+        <path d={one} fill={fill} />
+        {rings ? (
+          <path d="M7 9h9v3H7ZM7 15h9v3H7Z" fill={spec.accent ?? light} stroke="none" />
+        ) : (
+          <>
+            <path d="M6 4h11v4H6Z" fill={spec.accent ?? light} />
+            <path d="M6 28q0 6 6 6h2v-8Z" fill={heel} stroke="none" />
+          </>
+        )}
+        <path d="M30 23c4 0 6 3 6 7v4h-6Z" fill={toe} stroke="none" />
+      </>
+    );
+    return (
+      <>
+        <g transform="translate(2 1)">{single}</g>
         <g transform="translate(8 6)" opacity="0.95">
-          <path d={one} fill={fill} />
-          <path d="M6 4h11v4H6Z" fill={light} />
-          <path d="M6 28q0 6 6 6h2v-8Z" fill={shade} stroke="none" />
-          <path d="M30 23c4 0 6 3 6 7v4h-6Z" fill={shade} stroke="none" />
+          {single}
         </g>
       </>
     );
@@ -387,17 +574,49 @@ const DRAW: Record<ArtKind, (p: Paint) => ReactNode> = {
       <rect x="8" y="9" width="26" height="35" fill="none" />
     </>
   ),
-  notebook: ({ fill, shade, light, spec }) => (
-    <>
-      <rect x="10" y="5" width="28" height="38" rx="3" fill={fill} />
-      {spec.accent && <rect x="10" y="30" width="28" height="9" fill={spec.accent} />}
-      <rect x="18" y="12" width="16" height="10" rx="1.5" fill={spec.accent ?? light} stroke="none" />
-      <path d="M21 16h10M21 19h7" fill="none" stroke={spec.accent ? fill : shade} strokeWidth="1.2" />
-      {[10, 17, 24, 31, 38].map((y) => (
-        <ellipse key={y} cx="10" cy={y} rx="2.6" ry="1.6" fill={light} />
-      ))}
-    </>
-  ),
+  notebook: ({ fill, shade, light, spec }) => {
+    const bands = spec.design === "bands" && spec.accent;
+    const rings = bands ? bands : light;
+    // A banded cover has its label lower and only outlined, clear of the lines.
+    const labelY = bands ? 18 : 12;
+    return (
+      <>
+        <rect x="10" y="5" width="28" height="38" rx="3" fill={fill} />
+        {spec.accent && !bands && <rect x="10" y="30" width="28" height="9" fill={spec.accent} />}
+        {spec.design === "squares" && (
+          <path d="M17 6.5v35M22 6.5v35M27 6.5v35M32 6.5v35M11.5 11h25M11.5 16h25M11.5 21h25M11.5 26h25M11.5 31h25M11.5 36h25" fill="none" stroke={light} strokeWidth="0.7" />
+        )}
+        {bands && <path d="M11.5 8.5h25M11.5 11.5h25M11.5 36.5h25M11.5 39.5h25" fill="none" stroke={bands} strokeWidth="1.8" strokeLinecap="butt" />}
+        {spec.design === "strap" && <path d="M33 6v36" fill="none" stroke={shade} strokeWidth="2" />}
+        {bands ? (
+          <rect x="18" y={labelY} width="16" height="12" rx="1.5" fill="none" stroke={bands} strokeWidth="1" />
+        ) : (
+          // A plain cover has no label unless it carries a letter.
+          (spec.letter || spec.design !== "strap") && (
+            <rect x="17" y={labelY} width="15" height="11" rx="1.5" fill={spec.accent ?? light} stroke="none" />
+          )
+        )}
+        {spec.letter ? (
+          <text
+            x={bands ? 26 : 24.5}
+            y={labelY + (bands ? 8.800 : 7.800)}
+            textAnchor="middle"
+            fontSize="10"
+            fontWeight="700"
+            fill={bands ? mix(bands, OUTLINE, 0.25) : spec.accent ? fill : OUTLINE}
+            stroke="none"
+          >
+            {spec.letter}
+          </text>
+        ) : (
+          spec.design !== "strap" && <path d="M20 16h9M20 19h6" fill="none" stroke={spec.accent ? fill : shade} strokeWidth="1.2" />
+        )}
+        {[10, 17, 24, 31, 38].map((y) => (
+          <ellipse key={y} cx="10" cy={y} rx="2.6" ry="1.6" fill={rings} />
+        ))}
+      </>
+    );
+  },
   laptop: ({ fill, shade }) => (
     <>
       <rect x="9" y="9" width="30" height="22" rx="2.5" fill={fill} />
@@ -723,6 +942,18 @@ const DRAW: Record<ArtKind, (p: Paint) => ReactNode> = {
   ),
   // A cable as just its two ends: a USB-A plug (or USB-C) and a USB-C plug, in the cable's color.
   usbcable: ({ fill, spec }) => {
+    // Micro-USB hangs as a U, so its small slanted plug reads apart from the USB-A one.
+    if (spec.cable === "micro") {
+      return (
+        <>
+          <Rod d="M14 18v10q0 12 10 12t10-12v-8" w={3} color={mix(fill, "#ffffff", 0.18)} />
+          <rect x="9" y="11" width="10" height="9" rx="2" fill={fill} />
+          <rect x="10.5" y="4" width="7" height="7" fill="#c8ccd2" strokeWidth="1.6" />
+          <rect x="29.5" y="13" width="9" height="9" rx="2" fill={fill} />
+          <path d="M31.5 8h5l-1 5h-3Z" fill="#c8ccd2" strokeWidth="1.6" />
+        </>
+      );
+    }
     const cc = spec.cable === "cc";
     return (
       <>

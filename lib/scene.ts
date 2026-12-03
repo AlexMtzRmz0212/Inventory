@@ -75,6 +75,7 @@ const CONTAINER_COLORS: Record<string, string> = {
   "Navy & gold": "#1f3a73",
   Red: "#c0392b",
   Olive: "#6b7a3a",
+  Green: "#3fae6a",
 };
 
 export function containerColor(c: Container): string {
@@ -206,9 +207,10 @@ export function layoutBoxes(
   hasItems: (c: Container) => boolean = () => true,
   /** How much bigger than life size things may be drawn; small things on a desk get more. */
   maxScale = 2.6,
+  /** For a tight spot: a narrower `gap`, and pouches piled on each other so the rest can be drawn bigger. */
+  { gap = 18, pilePouches = false }: { gap?: number; pilePouches?: boolean } = {},
 ): PlacedBox[] {
   if (boxes.length === 0) return [];
-  const gap = 18;
   const stackable = (c: Container) => !hasItems(c) && !c.filled && (c.type === "Cardboard box" || c.type === "Suitcase");
   type Column = { items: Container[]; lying: boolean };
   const stacks = (list: Container[], lying: boolean): Column[] => {
@@ -218,8 +220,10 @@ export function layoutBoxes(
     for (let i = 0; i < sorted.length; i += STACK_MAX) out.push({ items: sorted.slice(i, i + STACK_MAX), lying });
     return out;
   };
+  const piled = (c: Container) => pilePouches && c.type === "Pouch";
   const columns: Column[] = [
-    ...boxes.filter((c) => !stackable(c)).map((c) => ({ items: [c], lying: false })),
+    ...boxes.filter((c) => !stackable(c) && !piled(c)).map((c) => ({ items: [c], lying: false })),
+    ...stacks(boxes.filter(piled), false),
     ...stacks(boxes.filter((c) => stackable(c) && c.type === "Cardboard box"), false),
     ...stacks(boxes.filter((c) => stackable(c) && c.type !== "Cardboard box"), true),
   ];
@@ -378,7 +382,7 @@ function frameFor(slots: BurstSlot[], anchorX: number, anchorY: number, aspect: 
 export function burstPlan(box: PlacedBox, n: number, aspect: number): BurstPlan {
   const anchorX = box.left + box.w / 2;
   // Above the handle on suitcases, which stands 12 above the top edge.
-  const anchorY = box.base - box.h - (box.c.type === "Cardboard box" ? 10 : box.c.type === "Bag" ? 20 : box.c.type === "Backpack" ? 16 : box.c.type === "Suitcase" ? 22 : box.c.type === "Pouch" ? 10 : 0);
+  const anchorY = box.base - box.h - (box.c.type === "Cardboard box" ? 10 : box.c.type === "Bag" ? 20 : box.c.type === "Backpack" ? 16 : box.c.type === "Suitcase" ? 22 : box.c.type === "Pouch" || box.c.type === "Hamper" ? 10 : 0);
 
   let best: { slots: BurstSlot[]; frame: BurstPlan["frame"] } | null = null;
   for (let cols = 1; cols <= Math.min(BURST_MAX_COLS, Math.max(n, 1)); cols++) {
@@ -593,21 +597,21 @@ export function deskLayout(
   return attempt(0.5, true) as { items: PlacedItem[]; boxes: PlacedBox[] };
 }
 
-/** Items in a closet split by where they are kept: on a hook, folded in a drawer, or standing on a shelf or the floor. */
-export function closetStorage(items: Item[]): { hooks: Item[]; drawers: Item[]; rest: Item[] } {
+/** Items in a closet split by where they are kept: on a hanger, folded in a drawer, or standing on a shelf or the floor. */
+export function closetStorage(items: Item[]): { hangers: Item[]; drawers: Item[]; rest: Item[] } {
   return {
-    hooks: items.filter((i) => i.closetSpot === "Hook"),
+    hangers: items.filter((i) => i.closetSpot === "Hanger"),
     drawers: items.filter((i) => i.closetSpot === "Drawer"),
     rest: items.filter((i) => !i.closetSpot),
   };
 }
 
-/** Where the hook rows start (y of the first row's pegs), how far apart the rows are, and how wide the hooks spread. */
-export const HOOK_TOP = 268;
-export const HOOK_STEP = 20;
-export const HOOK_WIDTH = 212;
+/** Where the hanger rows start (y of the first row's pegs), how far apart the rows are, and how wide the hangers spread. */
+export const HANGER_TOP = 268;
+export const HANGER_STEP = 20;
+export const HANGER_WIDTH = 212;
 
-export interface HookPlaced extends PlacedItem {
+export interface HangerPlaced extends PlacedItem {
   /** Y of the peg the item hangs from. */
   peg: number;
 }
@@ -617,15 +621,15 @@ export interface HookPlaced extends PlacedItem {
  * (two rows, then three, then four as it fills up), so a coat in front of another one does not hide it,
  * and everything shrinks a little as more are added.
  */
-export function hookLayout(items: Item[], cx: number): HookPlaced[] {
+export function hangerLayout(items: Item[], cx: number): HangerPlaced[] {
   const sorted = groupedItems(items);
   const n = sorted.length;
   if (n === 0) return [];
   const rows = Math.min(4, Math.max(2, Math.ceil(n / 5)));
-  const size = Math.max(24, Math.min(46, (rows * HOOK_WIDTH) / n / 1.05));
-  const pitch = HOOK_WIDTH / n;
+  const size = Math.max(24, Math.min(46, (rows * HANGER_WIDTH) / n / 1.05));
+  const pitch = HANGER_WIDTH / n;
   return sorted.map((item, i) => {
-    const peg = HOOK_TOP + (i % rows) * HOOK_STEP;
+    const peg = HANGER_TOP + (i % rows) * HANGER_STEP;
     return { item, x: cx + (i - (n - 1) / 2) * pitch, y: peg + 4 + size * 0.4, size, peg };
   });
 }
@@ -633,7 +637,7 @@ export function hookLayout(items: Item[], cx: number): HookPlaced[] {
 export const DRAWER_LABELS = ["Tops", "Bottoms", "Other"] as const;
 export type DrawerLabel = (typeof DRAWER_LABELS)[number];
 
-const TOPS = new Set<ArtKind>(["tee", "teeLong", "polo", "poloLong", "dress", "dressLong", "sweater", "jersey", "vest", "blazer", "jacket", "hoodie", "coat"]);
+const TOPS = new Set<ArtKind>(["tee", "teeLong", "polo", "poloLong", "dress", "dressLong", "sweater", "jersey", "vest", "tank", "blazer", "jacket", "hoodie", "coat"]);
 const BOTTOMS = new Set<ArtKind>(["pants", "shorts", "sportShorts", "swim"]);
 
 /** Which drawer a folded item goes in: shirts and the like on top, trousers and shorts below, the rest last. */
@@ -648,4 +652,4 @@ export function drawerGroups(items: Item[]): { label: DrawerLabel; items: Item[]
 }
 
 /** The chest of drawers on a closet's floor: its left edge from the closet's center, its width, and where its stack of drawers sits. */
-export const DRAWER_CHEST = { dx: 6, width: 104, top: 452, bottom: 560 } as const;
+export const DRAWER_CHEST = { dx: 20, width: 90, top: 452, bottom: 560 } as const;

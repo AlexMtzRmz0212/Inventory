@@ -161,6 +161,7 @@ export default function Stage({ inventory: base, map, isPrivate }: Props) {
 
   const stageRef = useRef<HTMLDivElement>(null);
   const trayRef = useRef<HTMLElement>(null);
+  const topbarRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const routeRef = useRef<SVGPathElement>(null);
   const parcelRef = useRef<SVGGElement>(null);
@@ -196,6 +197,18 @@ export default function Stage({ inventory: base, map, isPrivate }: Props) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [apply]);
+
+  // The top bar grows a second row for long paths; the tour controls sit below it.
+  useEffect(() => {
+    const bar = topbarRef.current;
+    const stage = stageRef.current;
+    if (!bar || !stage) return;
+    const sync = () => stage.style.setProperty("--topbar-h", `${bar.offsetHeight}px`);
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(bar);
+    return () => ro.disconnect();
+  }, []);
 
   // The room scene is sized to the space above the tray.
   useEffect(() => {
@@ -496,7 +509,7 @@ export default function Stage({ inventory: base, map, isPrivate }: Props) {
         />
       )}
 
-      <div className="topbar">
+      <div ref={topbarRef} className="topbar">
         <nav className="crumbs" aria-label="Where you are">
           <ol>
             <li>
@@ -522,8 +535,9 @@ export default function Stage({ inventory: base, map, isPrivate }: Props) {
                     className="crumb"
                     aria-current={p.id === focusId ? "page" : undefined}
                     onClick={() => go(p.id)}
+                    title={p.name}
                   >
-                    {p.name}
+                    <span className="crumb__name">{p.name}</span>
                     {others.length > 0 && (
                       <svg className="crumb__caret" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true">
                         <path d="m1 2.5 3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />

@@ -39,7 +39,7 @@ const select = (p?: RawProp): string | null =>
   p?.select?.name ?? p?.status?.name ?? null;
 const num = (p?: RawProp): number | null => p?.number ?? null;
 const firstRelation = (p?: RawProp): string | null => p?.relation?.[0]?.id ?? null;
-const closetSpotOf = (v: string | null): ClosetSpot | null => (v === "Hook" || v === "Drawer" ? v : null);
+const closetSpotOf = (v: string | null): ClosetSpot | null => (v === "Hanger" || v === "Drawer" ? v : null);
 
 async function queryAll(dataSourceId: string): Promise<RawPage[]> {
   const notion = new Client({ auth: process.env.NOTION_TOKEN });

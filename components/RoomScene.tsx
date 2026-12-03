@@ -17,7 +17,7 @@ import {
   splitCash,
   type CashGroup,
 } from "@/lib/cash";
-import { artKind, artOf, type ArtKind } from "@/lib/item-art";
+import { artKind, artOf, type ArtKind, greekLetter } from "@/lib/item-art";
 import type { PlaceIndex } from "@/lib/places";
 import {
   BASE_Y,
@@ -27,7 +27,7 @@ import {
   FLOOR_ITEMS_Y,
   FLOOR_Y,
   FURNITURE_WIDTH,
-  HOOK_WIDTH,
+  HANGER_WIDTH,
   MAX_INDIVIDUAL,
   SCENE_H,
   SCENE_W,
@@ -40,7 +40,7 @@ import {
   deskWidth,
   drawerGroups,
   hasTableSpot,
-  hookLayout,
+  hangerLayout,
   lineupPlan,
   containerAccent,
   containerColor,
@@ -56,7 +56,7 @@ import {
   type BurstPlan,
   type Furniture,
   type Group,
-  type HookPlaced,
+  type HangerPlaced,
   type Level,
   type LineupPlan,
   type PlacedBox,
@@ -306,23 +306,27 @@ export default function RoomScene({ site, idx, inventory: base, tint, focusId, v
     });
   };
 
-  // Cardboard boxes in a closet sit on its shelf; backpacks and the like stand on the floor.
-  const shelfBoxes = spots.map((spot, i) =>
-    kinds[i] === "closet" ? boxesAt(spot.id).filter((c) => c.type === "Cardboard box") : [],
-  );
-  // In a closet, clothes on a hook hang across the back and clothes in a drawer are folded in the chest
+  // Cardboard boxes in a closet sit on its shelf; backpacks and the like stand on the floor. A hamper takes
+  // up enough of that floor that the pouches go up on the shelf too, so the bags are not drawn tiny.
+  const shelfBoxes = spots.map((spot, i) => {
+    if (kinds[i] !== "closet") return [];
+    const here = boxesAt(spot.id);
+    const hamper = here.some((c) => c.type === "Hamper");
+    return here.filter((c) => c.type === "Cardboard box" || (hamper && c.type === "Pouch"));
+  });
+  // In a closet, clothes on a hanger hang across the back and clothes in a drawer are folded in the chest
   // on the floor; only what is kept in neither stands around on the shelf and floor.
   const closetStores = spots.map((spot, i) =>
     kinds[i] === "closet" ? closetStorage(itemsAt(spot.id)) : null,
   );
-  const hookPlans: (HookPlaced[] | null)[] = spots.map((_, i) => {
-    const hooks = closetStores[i]?.hooks ?? [];
-    return hooks.length > 0 ? hookLayout(hooks, xs[i]) : null;
+  const hangerPlans: (HangerPlaced[] | null)[] = spots.map((_, i) => {
+    const hangers = closetStores[i]?.hangers ?? [];
+    return hangers.length > 0 ? hangerLayout(hangers, xs[i]) : null;
   });
   const chestOn = closetStores.map((s) => (s?.drawers.length ?? 0) > 0);
-  /** Where loose things in a closet stand: its shelf rows, or just the floor once hooks hang where the upper row would be. */
+  /** Where loose things in a closet stand: its shelf rows, or just the floor once hung clothes take the place of the upper row. */
   const closetLevels = (i: number): Level[] => {
-    if (hookPlans[i]) return [{ y: BASE_Y - 10, width: chestOn[i] ? 96 : 200, scale: 1 }];
+    if (hangerPlans[i]) return [{ y: BASE_Y - 10, width: chestOn[i] ? 96 : 200, scale: 1 }];
     return shelfBoxes[i].length > 0 ? LEVELS.closet.slice(1) : LEVELS.closet;
   };
   // With a chest of drawers on the right of the floor, what stands on the floor keeps to the left of it.
@@ -348,8 +352,10 @@ export default function RoomScene({ site, idx, inventory: base, tint, focusId, v
     const here = boxesAt(spot.id);
     const plan = deskPlans[i];
     // Luggage on a closet floor keeps to the left of its chest of drawers, when it has one.
-    const floorX = kind === "closet" ? closetX(i) : xs[i];
-    const floorW = kind === "closet" && chestOn[i] ? 100 : FURNITURE_WIDTH[kind] - 50;
+    const besideChest = kind === "closet" && chestOn[i];
+    const floorX = besideChest ? xs[i] - 49 : xs[i];
+    const floorW = besideChest ? 124 : FURNITURE_WIDTH[kind] - 50;
+    const floorFit = kind === "closet" ? { gap: 6, pilePouches: true } : undefined;
     if (plan) {
       const onTop = new Set(plan.boxes.map((p) => p.c.id));
       return [
@@ -360,15 +366,15 @@ export default function RoomScene({ site, idx, inventory: base, tint, focusId, v
     if (shelfBoxes[i].length > 0) {
       const onShelf = new Set(shelfBoxes[i].map((c) => c.id));
       return [
-        ...layoutBoxes(shelfBoxes[i], xs[i], CLOSET_SHELF_Y, 200, hasItems, 1.5),
+        ...layoutBoxes(shelfBoxes[i], xs[i], CLOSET_SHELF_Y, 200, hasItems, 1.5, { pilePouches: true }),
         // The rest keep their life size on the floor, as they did beside the boxes.
-        ...layoutBoxes(here.filter((c) => !onShelf.has(c.id)), floorX, BASE_Y - 6, floorW, hasItems, 1.5),
+        ...layoutBoxes(here.filter((c) => !onShelf.has(c.id)), floorX, BASE_Y - 6, floorW, hasItems, 1.5, floorFit),
       ];
     }
     // A wallet is small enough to sit on top of the furniture instead of standing on the floor in front of it.
     const small = here.filter((c) => c.type === "Wallet");
     return [
-      ...layoutBoxes(here.filter((c) => c.type !== "Wallet"), floorX, BASE_Y - 6, floorW, hasItems),
+      ...layoutBoxes(here.filter((c) => c.type !== "Wallet"), floorX, BASE_Y - 6, floorW, hasItems, undefined, floorFit),
       ...layoutBoxes(small, xs[i] + 150, LEVELS[kind][0].y - 4, 90, hasItems, 4.5),
     ];
   });
@@ -636,15 +642,15 @@ export default function RoomScene({ site, idx, inventory: base, tint, focusId, v
                   {spot.name}
                 </text>
               </g>
-              {hookPlans[i] && (
+              {hangerPlans[i] && (
                 <>
-                  <HookRack x={x} placed={hookPlans[i] ?? []} light={light} />
+                  <HangerRail x={x} placed={hangerPlans[i] ?? []} light={light} />
                   <Standing
                     items={[]}
                     levels={[]}
                     cx={x}
                     // Lower rows hang in front of the higher ones.
-                    placed={[...(hookPlans[i] ?? [])].sort((a, b) => a.peg - b.peg)}
+                    placed={[...(hangerPlans[i] ?? [])].sort((a, b) => a.peg - b.peg)}
                     visible={visible}
                     onPick={pickItem}
                   />
@@ -854,15 +860,15 @@ function FavButton({
   );
 }
 
-/** The rails across the back of a closet and the hook each hanging thing is on. */
-function HookRack({ x, placed, light }: { x: number; placed: HookPlaced[]; light: string }) {
+/** The rails across the back of a closet and the hanger each hanging thing is on. */
+function HangerRail({ x, placed, light }: { x: number; placed: HangerPlaced[]; light: string }) {
   const rows = [...new Set(placed.map((p) => p.peg))];
   return (
     <g aria-hidden="true" pointerEvents="none">
       {rows.map((y) => (
-        <rect key={y} x={x - HOOK_WIDTH / 2 - 6} y={y - 2} width={HOOK_WIDTH + 12} height={4} rx={2} fill={light} opacity={0.45} />
+        <rect key={y} x={x - HANGER_WIDTH / 2 - 6} y={y - 2} width={HANGER_WIDTH + 12} height={4} rx={2} fill={light} opacity={0.45} />
       ))}
-      {/* A belt hangs from the rail by its buckle, with no hook. */}
+      {/* A belt hangs from the rail by its buckle, with no hanger. */}
       {placed.filter((p) => artKind(p.item) !== "belt").map((p) => (
         <path key={p.item.id} d={`M${p.x} ${p.peg + 5}V${p.peg - 1}a3 3 0 1 1 3 3`} fill="none" stroke={light} strokeWidth="2.2" strokeLinecap="round" />
       ))}
@@ -1398,6 +1404,10 @@ function Luggage({
   const pack = c.type === "Backpack";
   const wallet = c.type === "Wallet";
   const pouch = c.type === "Pouch";
+  const hamper = c.type === "Hamper";
+  // A box marked with a Greek letter has it written on its front.
+  const letter = card ? greekLetter(c.name) : null;
+  const letterSize = Math.min(w * 0.42, h * 0.65);
   const accent = containerAccent(c);
   const slots = peekSlots(peekCount(w, items.length), left, w);
   const peeking = peekPicks(items, slots.length);
@@ -1441,6 +1451,8 @@ function Luggage({
           <path d={`M${left + w} ${top}l9-15-${w * 0.3 + 9}-2v17Z`} fill={flap} stroke="rgba(0,0,0,0.35)" strokeWidth="2" strokeLinejoin="round" />
         </>
       )}
+      {/* The far half of a hamper's rim, with the dark inside below it. */}
+      {hamper && <path d={`M${left} ${top}Q${left + w / 2} ${top - 12} ${left + w} ${top}Z`} fill={mix(color, "#000000", 0.4)} stroke={mix(color, "#ffffff", 0.35)} strokeWidth="3" />}
       {/* Behind the body, so only the top of each item shows above the opening. */}
       <g className="box__peek">
         {peeking.map((it, i) => {
@@ -1462,8 +1474,12 @@ function Luggage({
           <path d={`M${left + w * 0.28} ${top}Q${left + w * 0.35} ${top - 24} ${left + w * 0.42} ${top}M${left + w * 0.58} ${top}Q${left + w * 0.65} ${top - 24} ${left + w * 0.72} ${top}`} fill="none" stroke={accent ?? mix(color, "#ffffff", 0.3)} strokeWidth="5" strokeLinecap="round" />
         </>
       )}
-      <rect x={left} y={top} width={w} height={h} rx={card ? 4 : bag ? h * 0.4 : pack ? w * 0.28 : wallet ? 6 : pouch ? h * 0.35 : 12} fill={color} stroke="rgba(0,0,0,0.35)" strokeWidth="2" />
-      {card ? (
+      {hamper ? (
+        <HamperBody left={left} top={top} w={w} base={base} color={color} />
+      ) : (
+        <rect x={left} y={top} width={w} height={h} rx={card ? 4 : bag ? h * 0.4 : pack ? w * 0.28 : wallet ? 6 : pouch ? h * 0.35 : 12} fill={color} stroke="rgba(0,0,0,0.35)" strokeWidth="2" />
+      )}
+      {hamper ? null : card ? (
         <>
           <rect x={left + w / 2 - 10} y={top} width={20} height={h * 0.38} fill="rgba(255,255,255,0.28)" />
           <path d={`M${left} ${top + 8}h${w}`} stroke="rgba(0,0,0,0.25)" strokeWidth="2" />
@@ -1510,7 +1526,12 @@ function Luggage({
         </>
       )}
       {/* The inside of the opening: a darker rim along the top edge. */}
-      {has && <rect x={left + 3} y={top + 2} width={w - 6} height={6} rx={3} fill="rgba(0,0,0,0.3)" />}
+      {has && !hamper && <rect x={left + 3} y={top + 2} width={w - 6} height={6} rx={3} fill="rgba(0,0,0,0.3)" />}
+      {letter && (
+        <text x={left + w / 2} y={top + h - (h - letterSize) * 0.3} textAnchor="middle" fontSize={letterSize} fontWeight={500} fill="#0a1a2a" aria-hidden="true" pointerEvents="none">
+          {letter}
+        </text>
+      )}
       {live && has && !wallet && !pouch && !card && (
         <>
           <circle className="tile__badge" cx={left + w - 2} cy={top + 2} r={badge} />
@@ -1520,6 +1541,26 @@ function Luggage({
         </>
       )}
     </g>
+  );
+}
+
+/** A pop-up mesh hamper: a basket narrowing to its base, crossed with mesh, with a sprung rim and a loop at each side. */
+function HamperBody({ left, top, w, base, color }: { left: number; top: number; w: number; base: number; color: string }) {
+  const body = mix(color, "#ffffff", 0.12);
+  const line = mix(color, "#ffffff", 0.4);
+  const front = `M${left} ${top}Q${left + w / 2} ${top + 12} ${left + w} ${top}`;
+  // Points spaced along the rim (which dips in the middle) and along the narrower base.
+  const rim = (t: number) => `${left + w * t} ${top + 24 * t * (1 - t)}`;
+  const foot = (t: number) => `${left + w * (0.12 + 0.76 * t)} ${base}`;
+  const mesh = [0, 1, 2, 3].map((i) => `M${rim(i / 5)}L${foot((i + 2) / 5)}M${rim((i + 2) / 5)}L${foot(i / 5)}`).join("");
+  const loop = (base - top) * 0.22;
+  return (
+    <>
+      <path d={`${front}L${left + w * 0.88} ${base}H${left + w * 0.12}Z`} fill={body} stroke="rgba(0,0,0,0.35)" strokeWidth="2" strokeLinejoin="round" />
+      <path d={mesh} fill="none" stroke={line} strokeWidth="1" />
+      <path d={front} fill="none" stroke={line} strokeWidth="4" strokeLinecap="round" />
+      <path d={`M${left} ${top}q-10 3-1 ${loop}M${left + w} ${top}q10 3 1 ${loop}`} fill="none" stroke={line} strokeWidth="2.5" strokeLinecap="round" />
+    </>
   );
 }
 
